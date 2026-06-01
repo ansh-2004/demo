@@ -337,28 +337,239 @@ function findTotal(raw) {
   return Number.isFinite(number) ? number : null;
 }
 
+// function buildProductUrl(product, platform, id) {
+//   const existing = firstValue(
+//     product.url,
+//     product.productUrl,
+//     product.product_url,
+//     product.detailUrl,
+//     product.detail_url,
+//     product.link,
+//     product.itemUrl,
+//     product.item_url
+//   );
+
+//   if (existing) return existing;
+
+//   if (!id) return null;
+
+//   if (platform === '1688') {
+//     return `https://detail.1688.com/offer/${encodeURIComponent(id)}.html`;
+//   }
+
+//   return `https://item.taobao.com/item.htm?id=${encodeURIComponent(id)}`;
+// }
+
 function buildProductUrl(product, platform, id) {
-  const existing = firstValue(
+  const directUrl = firstValue(
     product.url,
     product.productUrl,
     product.product_url,
     product.detailUrl,
     product.detail_url,
-    product.link,
     product.itemUrl,
-    product.item_url
+    product.item_url,
+    product.link,
+    product.sourceUrl,
+    product.source_url
   );
 
-  if (existing) return existing;
+  if (directUrl && typeof directUrl === 'string') {
+    if (directUrl.startsWith('//')) {
+      return `https:${directUrl}`;
+    }
+
+    if (directUrl.startsWith('http://') || directUrl.startsWith('https://')) {
+      return directUrl;
+    }
+  }
 
   if (!id) return null;
 
-  if (platform === '1688') {
-    return `https://detail.1688.com/offer/${encodeURIComponent(id)}.html`;
+  const cleanPlatform = String(platform || '').toLowerCase();
+
+  if (cleanPlatform.includes('1688')) {
+    return `https://detail.1688.com/offer/${id}.html`;
   }
 
-  return `https://item.taobao.com/item.htm?id=${encodeURIComponent(id)}`;
+  if (cleanPlatform.includes('tmall')) {
+    return `https://detail.tmall.com/item.htm?id=${id}`;
+  }
+
+  return `https://item.taobao.com/item.htm?id=${id}`;
 }
+function normalizeUrl(value) {
+  if (!value || typeof value !== 'string') return null;
+
+  let url = value.trim();
+
+  if (url.startsWith('//')) {
+    url = `https:${url}`;
+  }
+
+  if (!/^https?:\/\//i.test(url)) {
+    return null;
+  }
+
+  return url;
+}
+
+function getProductId(product) {
+  return firstValue(
+    product.itemId,
+    product.item_id,
+    product.offerId,
+    product.offer_id,
+    product.productId,
+    product.product_id,
+    product.goodsId,
+    product.goods_id,
+    product.numIid,
+    product.num_iid,
+    product.item_id_str,
+    product.id
+  );
+}
+
+function buildSourceProductUrl(product, platformUsed) {
+  const directUrl = normalizeUrl(
+    firstValue(
+      product.url,
+      product.productUrl,
+      product.product_url,
+      product.detailUrl,
+      product.detail_url,
+      product.itemUrl,
+      product.item_url,
+      product.link,
+      product.sourceUrl,
+      product.source_url
+    )
+  );
+
+  if (directUrl) return directUrl;
+
+  const productId = getProductId(product);
+
+  if (!productId) return null;
+
+  const platform = String(
+    firstValue(product.platform, product.source, product.site, platformUsed, '')
+  ).toLowerCase();
+
+  if (platform.includes('1688') || platformUsed === '1688') {
+    return `https://detail.1688.com/offer/${productId}.html`;
+  }
+
+  if (platform.includes('tmall') || platformUsed === 'tmall') {
+    return `https://detail.tmall.com/item.htm?id=${productId}`;
+  }
+
+  return `https://item.taobao.com/item.htm?id=${productId}`;
+}
+
+// function normalizeProducts(raw, requestPlatform = 'taobao') {
+//   const list = findProductList(raw);
+
+//   return list.map((item, index) => {
+//     const product = item?.product || item?.item || item?.data || item;
+
+//     const productId = getProductId(product);
+// const sourceProductUrl = buildSourceProductUrl(product, platformUsed);
+
+//     const id = firstValue(
+//       product.itemId,
+//       product.item_id,
+//       product.offerId,
+//       product.offer_id,
+//       product.productId,
+//       product.product_id,
+//       product.goodsId,
+//       product.goods_id,
+//       product.id,
+//       index
+//     );
+
+//     const title = firstValue(
+//       product.titleEn,
+//       product.title_en,
+//       product.translatedTitle,
+//       product.translated_title,
+//       product.title,
+//       product.name,
+//       product.productName,
+//       product.product_name,
+//       product.subject,
+//       product.itemName,
+//       product.item_name,
+//       product.offerTitle,
+//       product.offer_title,
+//       'Female Fashion Product'
+//     );
+
+//     const price = valueToText(firstValue(
+//       product.promotion_price,
+//       product.promotionPrice,
+//       product.price,
+//       product.retail_price,
+//       product.retailPrice,
+//       product.dropship_price,
+//       product.dropshipPrice,
+//       product.minPrice,
+//       product.min_price,
+//       product.salePrice,
+//       product.sale_price,
+//       product.finalPrice,
+//       product.final_price
+//     ));
+
+//     const originalPrice = valueToText(firstValue(
+//       product.original_price,
+//       product.originalPrice,
+//       product.market_price,
+//       product.marketPrice,
+//       product.price
+//     ));
+
+//     const sourceImage = findImageDeep(product);
+//     const platform = firstValue(product.platform, product.source, product.site, product.provider, product.marketplace, requestPlatform);
+
+//     return {
+//       id: String(id),
+//       title: String(title),
+//       image: makeDemoSafeImageUrl(sourceImage),
+//       imageCandidates: getImageCandidates(sourceImage),
+//       fallbackImage: makeProductPlaceholderDataUri(title, platform, id),
+//       sourceImage,
+//       price,
+//       originalPrice,
+//       sold: valueToText(firstValue(
+//         product.sales,
+//         product.sold,
+//         product.soldCount,
+//         product.sold_count,
+//         product.sale_qty,
+//         product.saleQty,
+//         product.monthly_sales,
+//         product.monthlySales,
+//         product.totalSold,
+//         product.total_sold
+//       )),
+//       platform,
+//       seller: valueToText(firstValue(
+//         product.sellerName,
+//         product.seller_name,
+//         product.shopName,
+//         product.shop_name,
+//         product.storeName,
+//         product.store_name,
+//         product.vendorName,
+//         product.vendor_name
+//       )),
+//       productUrl: buildProductUrl(product, String(platform).toLowerCase(), id)
+//     };
+//   });
+// }
 
 function normalizeProducts(raw, requestPlatform = 'taobao') {
   const list = findProductList(raw);
@@ -366,18 +577,17 @@ function normalizeProducts(raw, requestPlatform = 'taobao') {
   return list.map((item, index) => {
     const product = item?.product || item?.item || item?.data || item;
 
-    const id = firstValue(
-      product.itemId,
-      product.item_id,
-      product.offerId,
-      product.offer_id,
-      product.productId,
-      product.product_id,
-      product.goodsId,
-      product.goods_id,
-      product.id,
-      index
+    const platform = firstValue(
+      product.platform,
+      product.source,
+      product.site,
+      product.provider,
+      product.marketplace,
+      requestPlatform
     );
+
+    const productId = getProductId(product);
+    const id = productId || index;
 
     const title = firstValue(
       product.titleEn,
@@ -396,70 +606,86 @@ function normalizeProducts(raw, requestPlatform = 'taobao') {
       'Female Fashion Product'
     );
 
-    const price = valueToText(firstValue(
-      product.promotion_price,
-      product.promotionPrice,
-      product.price,
-      product.retail_price,
-      product.retailPrice,
-      product.dropship_price,
-      product.dropshipPrice,
-      product.minPrice,
-      product.min_price,
-      product.salePrice,
-      product.sale_price,
-      product.finalPrice,
-      product.final_price
-    ));
+    const price = valueToText(
+      firstValue(
+        product.promotion_price,
+        product.promotionPrice,
+        product.price,
+        product.retail_price,
+        product.retailPrice,
+        product.dropship_price,
+        product.dropshipPrice,
+        product.minPrice,
+        product.min_price,
+        product.salePrice,
+        product.sale_price,
+        product.finalPrice,
+        product.final_price
+      )
+    );
 
-    const originalPrice = valueToText(firstValue(
-      product.original_price,
-      product.originalPrice,
-      product.market_price,
-      product.marketPrice,
-      product.price
-    ));
+    const originalPrice = valueToText(
+      firstValue(
+        product.original_price,
+        product.originalPrice,
+        product.market_price,
+        product.marketPrice,
+        product.price
+      )
+    );
 
     const sourceImage = findImageDeep(product);
-    const platform = firstValue(product.platform, product.source, product.site, product.provider, product.marketplace, requestPlatform);
+
+    const productUrl =
+      buildProductUrl(product, String(platform || requestPlatform).toLowerCase(), id) ||
+      buildProductUrl(product, String(requestPlatform || 'taobao').toLowerCase(), id);
 
     return {
       id: String(id),
       title: String(title),
+
       image: makeDemoSafeImageUrl(sourceImage),
       imageCandidates: getImageCandidates(sourceImage),
       fallbackImage: makeProductPlaceholderDataUri(title, platform, id),
       sourceImage,
+
       price,
       originalPrice,
-      sold: valueToText(firstValue(
-        product.sales,
-        product.sold,
-        product.soldCount,
-        product.sold_count,
-        product.sale_qty,
-        product.saleQty,
-        product.monthly_sales,
-        product.monthlySales,
-        product.totalSold,
-        product.total_sold
-      )),
+
+      sold: valueToText(
+        firstValue(
+          product.sales,
+          product.sold,
+          product.soldCount,
+          product.sold_count,
+          product.sale_qty,
+          product.saleQty,
+          product.monthly_sales,
+          product.monthlySales,
+          product.totalSold,
+          product.total_sold
+        )
+      ),
+
       platform,
-      seller: valueToText(firstValue(
-        product.sellerName,
-        product.seller_name,
-        product.shopName,
-        product.shop_name,
-        product.storeName,
-        product.store_name,
-        product.vendorName,
-        product.vendor_name
-      )),
-      productUrl: buildProductUrl(product, String(platform).toLowerCase(), id)
+
+      seller: valueToText(
+        firstValue(
+          product.sellerName,
+          product.seller_name,
+          product.shopName,
+          product.shop_name,
+          product.storeName,
+          product.store_name,
+          product.vendorName,
+          product.vendor_name
+        )
+      ),
+
+      productUrl,
     };
   });
 }
-
 function buildSearchPayload(query = {}) {
   const userKeyword = query.q || 'women dresses';
   const searchedKeyword = mapEnglishToChineseKeyword(userKeyword);
