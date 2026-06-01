@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Female Fashion Showcase Demo</title>
+    <meta name="description" content="Client demo showing live female fashion products from ElimAPI." />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <nav class="nav-bar">
+          <div class="brand">
+            <div class="brand-mark">F</div>
+            <div>
+              <p class="brand-title">Fashion Showcase</p>
+              <p class="brand-subtitle">Live ElimAPI demo</p>
+            </div>
+          </div>
+          <div class="nav-actions">
+            <span class="status-pill" id="apiStatus">Checking API...</span>
+            <a class="nav-link" href="#products">View products</a>
+          </div>
+        </nav>
+
+        <section class="hero-grid">
+          <div class="hero-copy">
+            <div class="eyebrow">Client-ready product catalog demo</div>
+            <h1>Show female fashion products from Chinese marketplaces in a clean storefront.</h1>
+            <p class="hero-text">
+              This demo connects to ElimAPI through a secure backend route, searches real marketplace products,
+              and displays them with simple pagination, category chips, sort controls, and client-friendly UI.
+            </p>
+
+            <form class="search-panel" id="searchForm">
+              <div class="input-wrap">
+                <label for="searchInput">Search products</label>
+                <input id="searchInput" name="q" type="text" value="women dresses" placeholder="women dresses, tops, shoes, bags..." />
+              </div>
+
+              <div class="input-wrap compact">
+                <label for="platformSelect">Platform</label>
+                <select id="platformSelect" name="platform">
+                  <option value="taobao">Taobao</option>
+                  <option value="1688">1688</option>
+                  <option value="tmall">Tmall</option>
+                </select>
+              </div>
+
+              <div class="input-wrap compact">
+                <label for="sortSelect">Sort</label>
+                <select id="sortSelect" name="sort">
+                  <option value="DEFAULT">Default</option>
+                  <option value="PRICE_ASC">Price low to high</option>
+                  <option value="PRICE_DESC">Price high to low</option>
+                  <option value="SALE_QTY_DESC">Best selling</option>
+                </select>
+              </div>
+
+              <button class="primary-btn" type="submit">Search</button>
+            </form>
+
+            <div class="category-row" id="categoryRow">
+              <button type="button" class="category-chip active" data-q="women dresses">Dresses</button>
+              <button type="button" class="category-chip" data-q="women tops">Tops</button>
+              <button type="button" class="category-chip" data-q="women shoes">Shoes</button>
+              <button type="button" class="category-chip" data-q="women bags">Bags</button>
+              <button type="button" class="category-chip" data-q="outerwear">Outerwear</button>
+              <button type="button" class="category-chip" data-q="accessories">Accessories</button>
+            </div>
+          </div>
+
+          <aside class="preview-card" aria-label="Demo summary">
+            <div class="preview-header">
+              <span>Live catalog</span>
+              <strong id="previewCount">0</strong>
+            </div>
+            <div class="preview-stack" id="previewStack">
+              <div class="mini-card skeleton"></div>
+              <div class="mini-card skeleton"></div>
+              <div class="mini-card skeleton"></div>
+            </div>
+            <div class="preview-footer">
+              <span>Search shown to client</span>
+              <strong id="previewKeyword">women dresses</strong>
+            </div>
+          </aside>
+        </section>
+      </header>
+
+      <main id="products" class="content-section">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">Live results</span>
+            <h2>Female Fashion Products</h2>
+            <p id="resultMeta">Loading products...</p>
+          </div>
+          <div class="section-controls">
+            <select id="sizeSelect" aria-label="Products per page">
+              <option value="12">12 per page</option>
+              <option value="24" selected>24 per page</option>
+              <option value="36">36 per page</option>
+              <option value="48">48 per page</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="errorBox" class="error-box hidden"></div>
+        <div id="loader" class="loader-grid"></div>
+        <div id="productGrid" class="product-grid"></div>
+
+        <div class="pagination-panel" id="paginationPanel">
+          <button type="button" class="secondary-btn" id="prevBtn">Previous</button>
+          <div class="page-indicator">
+            <span>Page</span>
+            <strong id="pageNumber">1</strong>
+          </div>
+          <button type="button" class="secondary-btn" id="nextBtn">Next</button>
+        </div>
+      </main>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "name": "elim-fashion-showcase-demo",
+  "version": "1.0.0",
+  "description": "Client demo showcasing real female fashion products from ElimAPI with search, filters, pagination, and safe image handling.",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "vercel-dev": "vercel dev"
+  },
+  "keywords": [
+    "elimapi",
+    "express",
+    "fashion",
+    "taobao",
+    "demo"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "vercel": "^39.3.0"
+  }
+}

@@ -1,0 +1,24 @@
+<svg width="700" height="900" viewBox="0 0 700 900" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="700" y2="900" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF3EC"/>
+      <stop offset="0.55" stop-color="#FAD9D2"/>
+      <stop offset="1" stop-color="#F8B9C9"/>
+    </linearGradient>
+    <linearGradient id="dress" x1="252" y1="185" x2="451" y2="770" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#111827"/>
+      <stop offset="1" stop-color="#E11D48"/>
+    </linearGradient>
+  </defs>
+  <rect width="700" height="900" rx="42" fill="url(#bg)"/>
+  <circle cx="544" cy="150" r="92" fill="white" fill-opacity="0.35"/>
+  <circle cx="120" cy="704" r="132" fill="white" fill-opacity="0.28"/>
+  <path d="M285 175C310 152 390 152 415 175L461 297C468 315 454 335 435 335H265C246 335 232 315 239 297L285 175Z" fill="white" fill-opacity="0.78"/>
+  <path d="M314 237L237 761H463L386 237H314Z" fill="url(#dress)"/>
+  <path d="M302 238C323 263 377 263 398 238L421 350C382 378 318 378 279 350L302 238Z" fill="white" fill-opacity="0.22"/>
+  <path d="M237 761C289 785 411 785 463 761L484 816H216L237 761Z" fill="#111827" fill-opacity="0.88"/>
+  <path d="M166 250C222 208 267 193 303 188" stroke="#E11D48" stroke-width="18" stroke-linecap="round"/>
+  <path d="M534 250C478 208 433 193 397 188" stroke="#E11D48" stroke-width="18" stroke-linecap="round"/>
+  <text x="350" y="104" text-anchor="middle" fill="#111827" font-family="Arial, sans-serif" font-size="36" font-weight="800">Fashion Preview</text>
+  <text x="350" y="855" text-anchor="middle" fill="#6B7280" font-family="Arial, sans-serif" font-size="24" font-weight="600">Image loading fallback</text>
+</svg>
