@@ -493,26 +493,23 @@ function buildSearchPayload(query = {}) {
   };
 }
 
-async function searchElimProducts(query = {}) {
-  const apiKey = process.env.ELIM_API_KEY;
 
-  if (!apiKey) {
-    const error = new Error('Missing ELIM_API_KEY. Add it in .env locally or in Vercel Environment Variables.');
-    error.statusCode = 500;
-    error.source = 'LOCAL_SERVER';
-    throw error;
-  }
-
-  const { payload, meta } = buildSearchPayload(query);
+async function fetchElimSearchPage(apiKey, basePayload, apiPage, apiSize) {
   const calledUrl = `${ELIM_API_BASE_URL}/products/search`;
+
+  const payload = {
+    ...basePayload,
+    page: apiPage,
+    size: apiSize,
+  };
 
   const response = await fetch(calledUrl, {
     method: 'POST',
     headers: {
       'x-api-key': apiKey,
-      'Content-Type': 'application/json'
+      'Content-Type': 'application/json',
     },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
   });
 
   const raw = await response.json().catch(() => ({}));
@@ -525,14 +522,118 @@ async function searchElimProducts(query = {}) {
       calledUrl,
       method: 'POST',
       payload,
-      raw
+      raw,
     };
     throw error;
   }
 
-  const products = normalizeProducts(raw, meta.platformUsed);
-  const total = findTotal(raw);
-  const hasNext = total ? meta.page * meta.size < total : products.length >= meta.size;
+  return {
+    calledUrl,
+    payload,
+    raw,
+  };
+}
+
+async function searchElimProducts(query = {}) {
+  const apiKey = process.env.ELIM_API_KEY;
+
+  if (!apiKey) {
+    const error = new Error(
+      'Missing ELIM_API_KEY. Add it in .env locally or in Vercel Environment Variables.'
+    );
+    error.statusCode = 500;
+    error.source = 'LOCAL_SERVER';
+    throw error;
+  }
+
+  const { payload, meta } = buildSearchPayload(query);
+
+  /*
+    ElimAPI seems to return max around 20 products per API call.
+    So if UI asks for 36 products, backend internally calls:
+    ElimAPI page 1 + page 2, then combines the products.
+  */
+
+  const API_PAGE_SIZE = 20;
+  const MAX_INTERNAL_API_PAGES = 6;
+
+  const uiPage = meta.page;
+  const uiSize = meta.size;
+
+  const startIndex = (uiPage - 1) * uiSize;
+
+  const firstApiPage = Math.floor(startIndex / API_PAGE_SIZE) + 1;
+  let skipFromFirstPage = startIndex % API_PAGE_SIZE;
+
+  // Fetch one extra product so we can know if Next button should be enabled.
+  const targetCount = uiSize + 1;
+
+  const productsBuffer = [];
+  const debugPages = [];
+
+  let total = null;
+  let currentApiPage = firstApiPage;
+  let reachedEnd = false;
+
+  for (
+    let i = 0;
+    i < MAX_INTERNAL_API_PAGES && productsBuffer.length < targetCount;
+    i += 1
+  ) {
+    const pageResult = await fetchElimSearchPage(
+      apiKey,
+      payload,
+      currentApiPage,
+      API_PAGE_SIZE
+    );
+
+    const pageProducts = normalizeProducts(pageResult.raw, meta.platformUsed);
+
+    if (total === null) {
+      total = findTotal(pageResult.raw);
+    }
+
+    debugPages.push({
+      apiPage: currentApiPage,
+      apiSize: API_PAGE_SIZE,
+      received: pageProducts.length,
+    });
+
+    if (!pageProducts.length) {
+      reachedEnd = true;
+      break;
+    }
+
+    let usableProducts = pageProducts;
+
+    if (skipFromFirstPage > 0) {
+      usableProducts = usableProducts.slice(skipFromFirstPage);
+      skipFromFirstPage = 0;
+    }
+
+    productsBuffer.push(...usableProducts);
+
+    if (pageProducts.length < API_PAGE_SIZE) {
+      reachedEnd = true;
+      break;
+    }
+
+    currentApiPage += 1;
+  }
+
+  const products = productsBuffer.slice(0, uiSize);
+
+  let hasNext;
+
+  if (total) {
+    hasNext = startIndex + products.length < total;
+  } else {
+    hasNext = productsBuffer.length > uiSize;
+  }
+
+  if (!products.length) {
+    hasNext = false;
+  }
 
   return {
     success: true,
@@ -541,11 +642,71 @@ async function searchElimProducts(query = {}) {
     count: products.length,
     total,
     hasNext,
-    hasPrev: meta.page > 1,
+    hasPrev: uiPage > 1,
     products,
-    raw
+    pagination: {
+      uiPage,
+      uiSize,
+      apiPageSize: API_PAGE_SIZE,
+      internalPagesFetched: debugPages,
+      reachedEnd,
+    },
   };
 }
+
+// async function searchElimProducts(query = {}) {
+//   const apiKey = process.env.ELIM_API_KEY;
+
+//   if (!apiKey) {
+//     const error = new Error('Missing ELIM_API_KEY. Add it in .env locally or in Vercel Environment Variables.');
+//     error.statusCode = 500;
+//     error.source = 'LOCAL_SERVER';
+//     throw error;
+//   }
+
+//   const { payload, meta } = buildSearchPayload(query);
+//   const calledUrl = `${ELIM_API_BASE_URL}/products/search`;
+
+//   const response = await fetch(calledUrl, {
+//     method: 'POST',
+//     headers: {
+//       'x-api-key': apiKey,
+//       'Content-Type': 'application/json'
+//     },
+//     body: JSON.stringify(payload)
+//   });
+
+//   const raw = await response.json().catch(() => ({}));
+
+//   if (!response.ok) {
+//     const error = new Error(raw?.message || `ElimAPI error: ${response.status}`);
+//     error.statusCode = response.status;
+//     error.source = 'ELIM_API';
+//     error.details = {
+//       calledUrl,
+//       method: 'POST',
+//       payload,
+//       raw
+//     };
+//     throw error;
+//   }
+
+//   const products = normalizeProducts(raw, meta.platformUsed);
+//   const total = findTotal(raw);
+//   const hasNext = total ? meta.page * meta.size < total : products.length >= meta.size;
+
+//   return {
+//     success: true,
+//     source: 'ELIM_API',
+//     ...meta,
+//     count: products.length,
+//     total,
+//     hasNext,
+//     hasPrev: meta.page > 1,
+//     products,
+//     raw
+//   };
+// }
 
 function sendJson(res, statusCode, data) {
   if (typeof res.status === 'function') {
